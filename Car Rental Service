@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(CarRentalApp());
+
+class CarRentalApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Car Rental Service',
+      theme: ThemeData(primarySwatch: Colors.blue),
+      home: CarListScreen(),
+    );
+  }
+}
+
+class Car {
+  final String id;
+  final String brand;
+  final String model;
+  final int year;
+  final double pricePerDay;
+  bool isRented;
+
+  Car({
+    required this.id,
+    required this.brand,
+    required this.model,
+    required this.year,
+    required this.pricePerDay,
+    this.isRented = false,
+  });
+}
+
+class CarRentalService {
+  final List<Car> _cars = [
+    Car(id: '1', brand: 'Toyota', model: 'Camry', year: 2020, pricePerDay: 50.0),
+    Car(id: '2', brand: 'Honda', model: 'Civic', year: 2019, pricePerDay: 45.0),
+    Car(id: '3', brand: 'BMW', model: 'X5', year: 2021, pricePerDay: 80.0),
+  ];
+
+  List<Car> getAvailableCars() {
+    return _cars.where((car) => !car.isRented).toList();
+  }
+
+  List<Car> getRentedCars() {
+    return _cars.where((car) => car.isRented).toList();
+  }
+
+  void rentCar(String id) {
+    final car = _cars.firstWhere((car) => car.id == id);
+    if (!car.isRented) {
+      car.isRented = true;
+    }
+  }
+
+  void returnCar(String id) {
+    final car = _cars.firstWhere((car) => car.id == id);
+    if (car.isRented) {
+      car.isRented = false;
+    }
+  }
+}
+
+class CarListScreen extends StatefulWidget {
+  @override
+  _CarListScreenState createState() => _CarListScreenState();
+}
+
+class _CarListScreenState extends State<CarListScreen> {
+  final CarRentalService _service = CarRentalService();
+
+  @override
+  Widget build(BuildContext context) {
+    final availableCars = _service.getAvailableCars();
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Available Cars')),
+      body: ListView.builder(
+        itemCount: availableCars.length,
+        itemBuilder: (context, index) {
+          final car = availableCars[index];
+          return ListTile(
+            title: Text('${car.brand} ${car.model} (${car.year})'),
+            subtitle: Text('Price per day: \$${car.pricePerDay}'),
+            trailing: ElevatedButton(
+              child: Text('Rent'),
+              onPressed: () {
+                setState(() {
+                  _service.rentCar(car.id);
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Car rented: ${car.brand} ${car.model}')),
+                );
+              },
+            ),
+          );
+        },
+      ),
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: BoxDecoration(color: Colors.blue),
+              child: Text('Menu', style: TextStyle(color: Colors.white, fontSize: 24)),
+            ),
+            ListTile(
+              title: Text('Rented Cars'),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => RentedCarsScreen(service: _service)),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class RentedCarsScreen extends StatefulWidget {
+  final CarRentalService service;
+
+  RentedCarsScreen({required this.service});
+
+  @override
+  _RentedCarsScreenState createState() => _RentedCarsScreenState();
+}
+
+class _RentedCarsScreenState extends State<RentedCarsScreen> {
+  @override
+  Widget build(BuildContext context) {
+    final rentedCars = widget.service.getRentedCars();
+
+    return Scaffold(
+      appBar: AppBar(title: Text('Rented Cars')),
+      body: ListView.builder(
+        itemCount: rentedCars.length,
+        itemBuilder: (context, index) {
+          final car = rentedCars[index];
+          return ListTile(
+            title: Text('${car.brand} ${car.model} (${car.year})'),
+            subtitle: Text('Price per day: \$${car.pricePerDay}'),
+            trailing: ElevatedButton(
+              child: Text('Return'),
+              onPressed: () {
+                setState(() {
+                  widget.service.returnCar(car.id);
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Car returned: ${car.brand} ${car.model}')),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
